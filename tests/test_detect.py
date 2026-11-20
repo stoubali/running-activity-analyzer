@@ -126,7 +126,6 @@ def test_detect_weak_contrast_boundary_is_flagged():
     assert MIN_CONTRAST == 1.5
 
 
-@pytest.mark.xfail(strict=True, reason="Step 4: long record gaps are interpolated without a gap warning")
 def test_long_record_gap_is_reported_as_missing_data():
     base = square_wave()
     rows = [r for i, r in enumerate(make_rows(1800, speed=base)) if not 600 <= i < 1200]

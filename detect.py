@@ -184,6 +184,11 @@ def detect_reps(c, n, work, rest):
         else:
             end, c_end, f = boundary(p, q, lo, hi, False, expected_end, f"Rep {k + 1} end")
             flags += f
+        for gap_start, gap_end in c.get("gaps", ()):
+            if gap_start < end + HALF and gap_end > start - HALF:
+                flags.append(f"Rep {k + 1}: records are missing from {mmss(gap_start)} to "
+                             f"{mmss(gap_end)} (a {mmss(gap_end - gap_start)} gap), so this rep's "
+                             f"boundaries and measurements are less certain")
         reps.append({"start": start, "end": end, "flags": flags,
                      "start_contrast": c_start, "end_contrast": c_end})
         prev_end, pos = end, end + rest
