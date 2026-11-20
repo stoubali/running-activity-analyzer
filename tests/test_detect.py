@@ -38,7 +38,6 @@ def test_parse_duration_invalid_exits(text):
         parse_duration(text)
 
 
-@pytest.mark.xfail(strict=True, reason="Step 3: zero work/rest/reps crash with ZeroDivisionError")
 @pytest.mark.parametrize("n,work,rest", [(15, 60, 0), (15, 0, 60), (0, 60, 60)])
 def test_zero_plan_values_exit_cleanly(n, work, rest):
     with pytest.raises(SystemExit):

@@ -22,7 +22,6 @@ def test_parse_plan_invalid_exits(text):
         parse_plan(text)
 
 
-@pytest.mark.xfail(strict=True, reason="Step 3: zero-value plans are currently accepted")
 @pytest.mark.parametrize("text", ["0x1000", "2x0"])
 def test_parse_plan_rejects_zero(text):
     with pytest.raises(SystemExit):

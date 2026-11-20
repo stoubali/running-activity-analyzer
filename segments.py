@@ -36,7 +36,14 @@ def parse_plan(text):
     m = re.fullmatch(r"(\d+)\s*[x×]\s*(\d+)\s*m?", text.strip().lower())
     if not m:
         sys.exit("Plan format not supported yet. Use e.g. 2x1000 or 6x1000")
-    return int(m.group(1)), int(m.group(2))
+    reps, dist = int(m.group(1)), int(m.group(2))
+    if reps < 1:
+        sys.exit(f'Error: We couldn\'t use the plan "{text.strip()}". A plan needs at least '
+                 f'1 repetition. Enter the plan again, for example 6x1000.')
+    if dist < 1:
+        sys.exit(f'Error: We couldn\'t use the plan "{text.strip()}". Each repetition needs a '
+                 f'distance of at least 1 m. Enter the plan again, for example 6x1000.')
+    return reps, dist
 
 
 def read_watch_summary(fit_path):

@@ -40,11 +40,19 @@ def parse_plan(text):
         sys.exit("Plan format not supported. Use e.g. 15x1min or 10x90s")
     reps, amount, unit = int(m.group(1)), float(m.group(2)), m.group(3)
     if unit in ("min", "mn"):
-        return reps, amount * 60
-    if unit in ("s", "sec"):
-        return reps, amount
-    sys.exit("Distance reps in a continuous recording (like 6x1000m) are not supported by "
-             "detect.py yet. Time reps such as 15x1min work.")
+        seconds = amount * 60
+    elif unit in ("s", "sec"):
+        seconds = amount
+    else:
+        sys.exit("Distance reps in a continuous recording (like 6x1000m) are not supported by "
+                 "detect.py yet. Time reps such as 15x1min work.")
+    if reps < 1:
+        sys.exit(f'Error: We couldn\'t use the plan "{text.strip()}". A plan needs at least '
+                 f'1 repetition. Enter the plan again, for example 15x1min.')
+    if int(round(seconds)) < 1:
+        sys.exit(f'Error: We couldn\'t use the plan "{text.strip()}". Each repetition needs a '
+                 f'work time of at least 1 second. Enter the plan again, for example 15x1min.')
+    return reps, seconds
 
 
 def parse_duration(text):
@@ -139,6 +147,10 @@ def boundary(p, q, lo, hi, rising, expected, what):
 
 
 def detect_reps(c, n, work, rest):
+    if n < 1 or int(round(work)) < 1 or (n > 1 and int(round(rest)) < 1):
+        sys.exit("Error: We couldn't use this plan. It needs at least 1 repetition, a work "
+                 "time of at least 1 second and, with more than 1 repetition, a rest time of "
+                 "at least 1 second. Enter the plan again, for example 15x1min with a 1min rest.")
     v = speed_grid(c)
     length = len(v)
     p, q = prefix_sums(v)
@@ -218,6 +230,10 @@ def main():
     fit_path = Path(sys.argv[1])
     n, work = parse_plan(sys.argv[2])
     rest = parse_duration(sys.argv[3])
+    if n > 1 and int(round(rest)) < 1:
+        sys.exit(f'Error: We couldn\'t use the rest time "{sys.argv[3]}". With more than 1 '
+                 f'repetition, the rest time must be at least 1 second. Enter the rest time '
+                 f'again, for example 1min.')
 
     rows = load_records(fit_path)
     c = clean(rows)
