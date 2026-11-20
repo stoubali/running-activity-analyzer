@@ -153,12 +153,7 @@ from conftest import BAD_KINDS, CLIS  # noqa: E402
 
 COMBOS = [(script, kind) for kind in BAD_KINDS for script, _ in CLIS]
 ids = [f"{s}-{k}" for s, k in COMBOS]
-# analyze.py already handles a FIT file with zero records with a one-line message.
-ALREADY_FRIENDLY = {("analyze.py", "no_records")}
-FRIENDLY = [pytest.param(s, k, id=f"{s}-{k}",
-                         marks=[] if (s, k) in ALREADY_FRIENDLY else
-                         pytest.mark.xfail(strict=True, reason="Step 2: bad files currently end in raw Python tracebacks"))
-            for s, k in COMBOS]
+FRIENDLY = [pytest.param(s, k, id=f"{s}-{k}") for s, k in COMBOS]
 
 
 @pytest.mark.parametrize("script,kind", COMBOS, ids=ids)

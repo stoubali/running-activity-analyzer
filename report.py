@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 from clean_lite import MAX_GAP, clean, load_records, mmss, path_d
+from fit_input import cli_guard
 from segments import (DISTANCE_TOLERANCE, MIN_REP_SECONDS, describe, parse_plan,
                       read_watch_summary, split_at_pauses, watch_odometer)
 
@@ -245,6 +246,7 @@ def render_report(stem, started, reps, target, planned_rest, c, segs, watch_tota
             f"</body></html>")
 
 
+@cli_guard
 def main():
     if len(sys.argv) not in (3, 4):
         sys.exit("Usage: py report.py data/raw/file.fit 2x1000 [rest_seconds]")

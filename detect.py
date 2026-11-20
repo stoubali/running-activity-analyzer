@@ -24,6 +24,7 @@ import sys
 from pathlib import Path
 
 from clean_lite import clean, load_records, mmss
+from fit_input import cli_guard
 from report import render_report
 from segments import describe, read_watch_summary, watch_odometer
 
@@ -210,6 +211,7 @@ def build_extra_notes(segs, reps_flags, work, rest, t0, fast, slow):
     return notes
 
 
+@cli_guard
 def main():
     if len(sys.argv) != 4:
         sys.exit("Usage: py detect.py data/raw/file.fit 15x1min 1min")

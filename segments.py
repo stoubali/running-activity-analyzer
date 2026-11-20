@@ -24,6 +24,7 @@ from pathlib import Path
 import fitparse
 
 from clean_lite import MAX_GAP, clean, load_records, mmss
+from fit_input import cli_guard
 
 DISTANCE_TOLERANCE = 0.15  # reps further than 15% from the planned distance get a note
 MIN_REP_SECONDS = 30       # shorter stretches (e.g. a late watch stop) are not reps
@@ -133,6 +134,7 @@ def describe(c, i0, i1, odo=None):
     }
 
 
+@cli_guard
 def main():
     if len(sys.argv) not in (3, 4):
         sys.exit("Usage: py segments.py data/raw/file.fit 2x1000 [rest_seconds]")

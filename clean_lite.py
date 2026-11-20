@@ -12,6 +12,8 @@ from pathlib import Path
 
 import fitparse
 
+from fit_input import check_fit_path, cli_guard, require_usable_records, translate_fit_errors
+
 SEMI = 180 / 2**31
 MAX_GAP = 10  # fill gaps in GPS / heart rate only if shorter than this (seconds)
 MAX_STEP_SPEED = 9.0  # m/s; a GPS step implying more than this is treated as a GPS jump
@@ -26,17 +28,20 @@ def first_not_none(msg, *names):
 
 
 def load_records(path):
+    check_fit_path(path)
     rows = []
-    for m in fitparse.FitFile(str(path)).get_messages("record"):
-        lat, lon = m.get_value("position_lat"), m.get_value("position_long")
-        rows.append({
-            "timestamp": m.get_value("timestamp"),
-            "lat": lat * SEMI if lat is not None else None,
-            "lon": lon * SEMI if lon is not None else None,
-            "speed": first_not_none(m, "enhanced_speed", "speed"),
-            "hr_raw": m.get_value("heart_rate"),
-            "alt": first_not_none(m, "enhanced_altitude", "altitude"),
-        })
+    with translate_fit_errors(path):
+        for m in fitparse.FitFile(str(path)).get_messages("record"):
+            lat, lon = m.get_value("position_lat"), m.get_value("position_long")
+            rows.append({
+                "timestamp": m.get_value("timestamp"),
+                "lat": lat * SEMI if lat is not None else None,
+                "lon": lon * SEMI if lon is not None else None,
+                "speed": first_not_none(m, "enhanced_speed", "speed"),
+                "hr_raw": m.get_value("heart_rate"),
+                "alt": first_not_none(m, "enhanced_altitude", "altitude"),
+            })
+    require_usable_records(rows, path)
     return rows
 
 
@@ -190,15 +195,16 @@ def write_html(c, title, path):
     path.write_text(html, encoding="utf-8")
 
 
+@cli_guard
 def main():
     if len(sys.argv) != 2:
         sys.exit("Usage: py clean_lite.py path/to/file.fit")
     fit_path = Path(sys.argv[1])
-    out_dir = Path("data/output")
-    out_dir.mkdir(parents=True, exist_ok=True)
 
     rows = load_records(fit_path)
     c = clean(rows)
+    out_dir = Path("data/output")
+    out_dir.mkdir(parents=True, exist_ok=True)
     write_csv(rows, c, out_dir / f"{fit_path.stem}_clean.csv")
     write_html(c, fit_path.stem, out_dir / f"{fit_path.stem}_overview.html")
 

@@ -11,6 +11,8 @@ from pathlib import Path
 
 import fitparse
 
+from fit_input import check_fit_path, cli_guard, require_usable_records, translate_fit_errors
+
 SEMICIRCLE_TO_DEG = 180 / 2**31  # FIT stores GPS as "semicircles"
 
 
@@ -79,20 +81,22 @@ def print_summary(fitfile, rows):
               f"{pace(speed)}, HR {lap.get_value('avg_heart_rate')}")
 
 
+@cli_guard
 def main():
     if len(sys.argv) != 2:
         sys.exit("Usage: py analyze.py path/to/file.fit")
     fit_path = Path(sys.argv[1])
-    fitfile = fitparse.FitFile(str(fit_path))
-
-    rows = read_records(fitfile)
-    if not rows:
-        sys.exit("No record messages found.")
+    check_fit_path(fit_path)
+    with translate_fit_errors(fit_path):
+        fitfile = fitparse.FitFile(str(fit_path))
+        rows = read_records(fitfile)
+    require_usable_records(rows, fit_path, need_timestamps=False)
 
     out_path = Path("data/output") / f"{fit_path.stem}_records.csv"
     write_csv(rows, out_path)
     print(f"Saved {len(rows)} rows to {out_path}")
-    print_summary(fitfile, rows)
+    with translate_fit_errors(fit_path):
+        print_summary(fitfile, rows)
 
 
 if __name__ == "__main__":
