@@ -273,6 +273,6 @@ def test_detect_cli_reports_gap_flags(tmp_path):
     out = tmp_path / "data" / "output"
     csv_text = (out / "gap_reps.csv").read_text(encoding="utf-8")
     assert "flags" in csv_text.splitlines()[0] and GAP_PHRASE in csv_text
-    html = (out / "gap_report.html").read_text(encoding="utf-8")
+    html = (out / "gap_detect_report.html").read_text(encoding="utf-8")
     assert "Check:" in html and GAP_PHRASE in html
     assert sha256(fit) == before

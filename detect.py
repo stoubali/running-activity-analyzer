@@ -15,7 +15,7 @@ How it works (in plain words):
 
 Needs clean_lite.py, segments.py and report.py in the same folder.
 The FIT file is only read, never changed.
-Output: terminal table, data/output/<name>_reps.csv, data/output/<name>_report.html
+Output: terminal table, data/output/<name>_reps.csv, data/output/<name>_detect_report.html
 """
 import bisect
 import csv
@@ -281,7 +281,7 @@ def main():
         for s in segs:
             w.writerow({k: (round(x, 1) if isinstance(x, float) else x)
                         for k, x in s.items() if k in cols})
-    html_file = out / f"{fit_path.stem}_report.html"
+    html_file = out / f"{fit_path.stem}_detect_report.html"
     html_file.write_text(render_report(
         fit_path.stem, str(rows[0]["timestamp"]), n, None, rest, c, segs, watch_total,
         plan_text=f"{n} x {mmss(work)} work, {mmss(rest)} rest",

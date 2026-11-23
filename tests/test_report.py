@@ -169,7 +169,6 @@ def test_bad_input_gives_friendly_message_not_traceback(script, kind, bad_runs):
     assert result.returncode != 0 and "Traceback" not in result.stderr
 
 
-@pytest.mark.xfail(strict=True, reason="Step 5: report.py and detect.py write the same <stem>_report.html")
 def test_report_and_detect_do_not_overwrite_each_other(interval_fit, run_script, out_dir):
     run_script("report.py", interval_fit, "2x1000")
     first = (out_dir / "intervals_report.html").read_text(encoding="utf-8")

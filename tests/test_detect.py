@@ -153,7 +153,7 @@ def test_detect_cli_end_to_end(interval_fit, run_script, out_dir):
     assert "Traceback" not in r.stderr and "Detected 15 reps" in r.stdout
     rows = list(csv.DictReader(open(out_dir / "intervals_reps.csv")))
     assert len(rows) == 15 and rows[0]["label"] == "Rep 1"
-    assert (out_dir / "intervals_report.html").read_text(encoding="utf-8").startswith("<!doctype html>")
+    assert (out_dir / "intervals_detect_report.html").read_text(encoding="utf-8").startswith("<!doctype html>")
     assert sha256(interval_fit) == before
 
 
