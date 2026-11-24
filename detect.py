@@ -44,8 +44,9 @@ def parse_plan(text):
     elif unit in ("s", "sec"):
         seconds = amount
     else:
-        sys.exit("Distance reps in a continuous recording (like 6x1000m) are not supported by "
-                 "detect.py yet. Time reps such as 15x1min work.")
+        sys.exit(f'Error: We couldn\'t use the plan "{text.strip()}". This analysis reads each rep as a '
+                 f'time in min or s, so other plan formats are not supported. Enter the plan again, '
+                 f'for example 15x1min or 10x90s.')
     if reps < 1:
         sys.exit(f'Error: We couldn\'t use the plan "{text.strip()}". A plan needs at least '
                  f'1 repetition. Enter the plan again, for example 15x1min.')

@@ -35,7 +35,9 @@ def parse_plan(text):
     """'2x1000' -> (2, 1000). Only 'N x distance-in-metres' is supported for now."""
     m = re.fullmatch(r"(\d+)\s*[x×]\s*(\d+)\s*m?", text.strip().lower())
     if not m:
-        sys.exit("Plan format not supported yet. Use e.g. 2x1000 or 6x1000")
+        sys.exit(f'Error: We couldn\'t use the plan "{text.strip()}". This analysis reads each rep as a '
+                 f'distance in metres, so other plan formats are not supported. Enter the plan again, '
+                 f'for example 6x1000.')
     reps, dist = int(m.group(1)), int(m.group(2))
     if reps < 1:
         sys.exit(f'Error: We couldn\'t use the plan "{text.strip()}". A plan needs at least '
