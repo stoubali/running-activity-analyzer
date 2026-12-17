@@ -196,6 +196,46 @@ def detect_reps(c, n, work, rest):
     return reps, t0, fast, slow
 
 
+def check_rep_count(c, reps, work, rest, fast, slow):
+    """Warn when the speed signal suggests more or fewer reps than the plan."""
+    if not reps:
+        return []
+    v = speed_grid(c)
+    length = len(v)
+    p, _ = prefix_sums(v)
+    work, rest = int(round(work)), int(round(rest))
+    thr = (fast + slow) / 2
+    trim = min(10, work // 4)
+
+    def window_mean(a, b):
+        a, b = int(round(a)) + trim, int(round(b)) - trim
+        if b - a < 1:
+            return 0.0
+        return (p[b] - p[a]) / (b - a)
+
+    notes = []
+    end, extra = reps[-1]["end"], 0
+    while int(round(end)) + rest + work <= length:
+        if (window_mean(end, end + rest) < thr
+                and window_mean(end + rest, end + rest + work) > thr):
+            extra += 1
+            end += rest + work
+        else:
+            break
+    if extra:
+        word = "stretch" if extra == 1 else "stretches"
+        notes.append(f"The speed pattern continues after Rep {len(reps)}: {extra} more fast "
+                     f"{word} follow with a rest before each, so the file may hold more reps "
+                     f"than the plan's {len(reps)}.")
+    else:
+        missing = [f"Rep {k + 1}" for k, r in enumerate(reps)
+                   if window_mean(r["start"], r["end"]) <= thr]
+        if missing:
+            notes.append(f"{len(missing)} of the plan's {len(reps)} reps show no fast stretch "
+                         f"({', '.join(missing)}), so the file may hold fewer reps than the plan.")
+    return notes
+
+
 def build_segments(c, reps, odo):
     t = c["t"]
     segs = []
@@ -247,6 +287,7 @@ def main():
         print(f"Note: this recording has {len(c['gaps'])} pause(s) (gaps with no records). "
               f"For paused workouts segments.py is usually the better tool.")
     reps, t0, fast, slow = detect_reps(c, n, work, rest)
+    rep_notes = check_rep_count(c, reps, work, rest, fast, slow)
     watch_total, laps = read_watch_summary(fit_path)
     odo = watch_odometer(c, laps) if laps else None
     segs = build_segments(c, reps, odo)
@@ -263,6 +304,8 @@ def main():
               f"{s['best_m']:>7.0f} {mmss(s['pace_s_km']) if s['pace_s_km'] else '-':>6} "
               f"{fmt(s['avg_hr']):>6} {fmt(s['end_hr']):>6} {fmt(s['max_hr']):>6} {rest_b:>12}")
     print()
+    for msg in rep_notes:
+        print("Note:", msg)
     if all_flags:
         print("Boundaries to double-check:")
         for f in all_flags:
@@ -287,7 +330,7 @@ def main():
         fit_path.stem, str(rows[0]["timestamp"]), n, None, rest, c, segs, watch_total,
         plan_text=f"{n} x {mmss(work)} work, {mmss(rest)} rest",
         from_pauses=False,
-        extra_notes=build_extra_notes(segs, all_flags, work, rest, t0, fast, slow)),
+        extra_notes=build_extra_notes(segs, all_flags, work, rest, t0, fast, slow) + rep_notes),
         encoding="utf-8")
     print(f"Saved {csv_file}\nSaved {html_file}")
 
