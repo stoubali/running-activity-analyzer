@@ -31,6 +31,7 @@ from segments import describe, read_watch_summary, watch_odometer
 HALF = 20            # seconds searched on each side of an expected boundary
 MIN_CONTRAST = 1.5   # m/s: a smaller speed change at a boundary is flagged as weak
 DURATION_TOL = 0.10  # reps whose length differs from the plan by more than 10% get a note
+NO_INTERVALS_CONTRAST = 0.5   # m/s, provisional: based on synthetic data and one real file
 
 
 def parse_plan(text):
@@ -196,6 +197,15 @@ def detect_reps(c, n, work, rest):
     return reps, t0, fast, slow
 
 
+def no_clear_intervals(reps):
+    """True when most boundaries show almost no speed change (steady speed, no real intervals)."""
+    contrasts = [r[k] for r in reps for k in ("start_contrast", "end_contrast")
+                 if r[k] is not None]
+    if not contrasts:
+        return False
+    return sum(c < NO_INTERVALS_CONTRAST for c in contrasts) > len(contrasts) / 2
+
+
 def check_rep_count(c, reps, work, rest, fast, slow):
     """Warn when the speed signal suggests more or fewer reps than the plan."""
     if not reps:
@@ -287,6 +297,10 @@ def main():
         print(f"Note: this recording has {len(c['gaps'])} pause(s) (gaps with no records). "
               f"For paused workouts segments.py is usually the better tool.")
     reps, t0, fast, slow = detect_reps(c, n, work, rest)
+    if no_clear_intervals(reps):
+        sys.exit(f"Error: We couldn't find a clear interval structure in {fit_path}. "
+                 f"The speed was too steady to find the planned reps. Choose another file, "
+                 f"or enter the plan again.")
     rep_notes = check_rep_count(c, reps, work, rest, fast, slow)
     watch_total, laps = read_watch_summary(fit_path)
     odo = watch_odometer(c, laps) if laps else None
