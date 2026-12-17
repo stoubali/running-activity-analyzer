@@ -29,6 +29,8 @@ from fit_input import cli_guard
 DISTANCE_TOLERANCE = 0.15  # reps further than 15% from the planned distance get a note
 MIN_REP_SECONDS = 30       # shorter stretches (e.g. a late watch stop) are not reps
 END_HR_SECONDS = 20        # "end HR" = average of the last 20 s of a stretch
+# provisional: based on one real file where the readings disagreed this much
+DISTANCE_DISAGREEMENT = 0.20
 
 
 def parse_plan(text):
@@ -143,6 +145,23 @@ def describe(c, i0, i1, odo=None):
     }
 
 
+def distance_disagreement(s, label):
+    """Note text when a segment's distance readings disagree by more than
+    DISTANCE_DISAGREEMENT, else None. Only reads s."""
+    readings = [("GPS", s["distance_m"]), ("speed readings", s["dist_speed_m"]),
+                ("watch laps", s["est_distance_m"])]
+    kept = [(name, v) for name, v in readings if v is not None and v > 0]
+    if len(kept) < 2:
+        return None
+    high = max(v for _, v in kept)
+    low = min(v for _, v in kept)
+    if (high - low) / high <= DISTANCE_DISAGREEMENT:
+        return None
+    parts = ", ".join(f"{name} {v:.0f} m" for name, v in kept)
+    return (f"{label[:1].upper()}{label[1:]}: its distance readings disagree "
+            f"({parts}), so its distance is uncertain.")
+
+
 @cli_guard
 def main():
     if len(sys.argv) not in (3, 4):
@@ -202,6 +221,11 @@ def main():
                   f"so its GPS distance is too low.")
         if s["gps_jumps"]:
             print(f"Note: segment {i} had {s['gps_jumps']} impossible GPS jump(s), ignored.")
+    for s in segs:
+        if s["label"].startswith("rep"):
+            note = distance_disagreement(s, s["label"])
+            if note:
+                print(f"Note: {note}")
     if rep_no == reps:
         print(f"OK: found exactly {reps} stretches long enough to be reps.")
     else:

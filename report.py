@@ -14,8 +14,8 @@ from pathlib import Path
 
 from clean_lite import MAX_GAP, clean, load_records, mmss, path_d
 from fit_input import cli_guard
-from segments import (DISTANCE_TOLERANCE, MIN_REP_SECONDS, describe, parse_plan,
-                      read_watch_summary, split_at_pauses, watch_odometer)
+from segments import (DISTANCE_TOLERANCE, MIN_REP_SECONDS, describe, distance_disagreement,
+                      parse_plan, read_watch_summary, split_at_pauses, watch_odometer)
 
 CSS = """
 :root{--bg:#fff;--fg:#1a1a1a;--muted:#666;--grid:#e3e3e3;--border:#d4d4d4;--card:#f5f5f5;
@@ -199,6 +199,12 @@ def build_notes(segs, watch_total, reps, rep_no, target, planned_rest,
     else:
         for s in jump_segs:
             n.append(f"{s['label']}: {s['gps_jumps']} impossible GPS jump(s) were ignored.")
+    if from_pauses:
+        for s in segs:
+            if s["label"].startswith("Rep"):
+                d = distance_disagreement(s, s["label"])
+                if d:
+                    n.append(d)
     if rep_no != reps:
         n.append(f"The plan has {reps} reps but {rep_no} stretches last {MIN_REP_SECONDS}+ seconds. "
                  "The boundaries may need manual correction.")
