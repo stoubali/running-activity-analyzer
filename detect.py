@@ -108,7 +108,9 @@ def find_offset(p, length, n, work, rest):
     """Start time where the planned work/rest pattern fits the speed signal best."""
     total = n * work + (n - 1) * rest
     if total > length:
-        sys.exit(f"The plan needs {total} s but the recording is only {length} s long.")
+        sys.exit(f"Error: We couldn't fit the plan into this recording. The plan needs "
+                 f"{mmss(total)} and the recording lasts {mmss(length)}. Enter the plan "
+                 f"again, or choose another file.")
     best_t0, best_score = 0, None
     for t0 in range(0, length - total + 1):
         fast, slow = template_levels(p, t0, n, work, rest)
