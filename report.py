@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 from clean_lite import MAX_GAP, clean, load_records, mmss, path_d
+from engine_version import ENGINE_VERSION
 from fit_input import cli_guard
 from segments import (DISTANCE_TOLERANCE, MIN_REP_SECONDS, describe, distance_disagreement,
                       parse_plan, read_watch_summary, split_at_pauses, watch_odometer)
@@ -249,6 +250,7 @@ def render_report(stem, started, reps, target, planned_rest, c, segs, watch_tota
             f"<p class='legend'>Blue: pace (5 s average). Red: heart rate (dots as recorded, line fills "
             f"gaps under {MAX_GAP} s). Blue shading: rep. Grey: rest between reps. Orange: ignored short stretch.</p>"
             f"<h2>How reliable is this?</h2><ul class='notes'>{notes}</ul>"
+            f"<p class='legend'>Engine version {ENGINE_VERSION}</p>"
             f"</body></html>")
 
 

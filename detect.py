@@ -24,6 +24,7 @@ import sys
 from pathlib import Path
 
 from clean_lite import clean, load_records, mmss
+from engine_version import ENGINE_VERSION
 from fit_input import cli_guard
 from report import render_report
 from segments import describe, read_watch_summary, watch_odometer
@@ -308,6 +309,7 @@ def main():
     all_flags = [f for r in reps for f in r["flags"]]
 
     print(f"\nPlan: {n} x {mmss(work)} work, {mmss(rest)} rest")
+    print(f"Engine version: {ENGINE_VERSION}")
     print(f"Detected {len(segs)} reps. Typical speed: working {fast:.1f} m/s, resting {slow:.1f} m/s.\n")
     print(f"{'#':>3} {'start':>6} {'end':>6} {'time':>5} {'dist m':>7} {'pace':>6} "
           f"{'avgHR':>6} {'endHR':>6} {'maxHR':>6} {'rest before':>12}")

@@ -24,6 +24,7 @@ from pathlib import Path
 import fitparse
 
 from clean_lite import MAX_GAP, clean, load_records, mmss
+from engine_version import ENGINE_VERSION
 from fit_input import cli_guard
 
 DISTANCE_TOLERANCE = 0.15  # reps further than 15% from the planned distance get a note
@@ -190,6 +191,7 @@ def main():
 
     print(f"\nPlan: {reps} x {target} m"
           + (f" with {planned_rest:.0f} s rest" if planned_rest else ""))
+    print(f"Engine version: {ENGINE_VERSION}")
     print(f"Found {len(segs)} continuous stretches (split where the watch was paused).\n")
     print(f"{'#':>2} {'label':<6} {'start':>6} {'time':>6} {'GPS m':>6} {'speed m':>8} {'est m':>6} "
           f"{'pace':>6} {'avgHR':>6} {'endHR':>6} {'maxHR':>6} {'rest before':>12}")
