@@ -39,7 +39,9 @@ def parse_plan(text):
     """'15x1min' -> (15, 60.0). Time-based reps only for now."""
     m = re.fullmatch(r"(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*([a-z]*)", text.strip().lower())
     if not m:
-        sys.exit("Plan format not supported. Use e.g. 15x1min or 10x90s")
+        sys.exit(f'Error: We couldn\'t use the plan "{text.strip()}". It is not written as '
+                 f'a number of reps and a time for each rep. Enter the plan again, '
+                 f'for example 15x1min or 10x90s.')
     reps, amount, unit = int(m.group(1)), float(m.group(2)), m.group(3)
     if unit in ("min", "mn"):
         seconds = amount * 60
@@ -61,7 +63,9 @@ def parse_plan(text):
 def parse_duration(text):
     m = re.fullmatch(r"(\d+(?:\.\d+)?)\s*(min|s|sec)?", text.strip().lower())
     if not m:
-        sys.exit("Rest format not supported. Use e.g. 1min, 60s or 60")
+        sys.exit(f'Error: We couldn\'t use the rest time "{text.strip()}". It is not written '
+                 f'as a number, optionally followed by min or s. Enter the rest time again, '
+                 f'for example 1min, 60s or 60.')
     return float(m.group(1)) * (60 if m.group(2) == "min" else 1)
 
 
@@ -74,7 +78,8 @@ def speed_grid(c):
             v[int(round(t))] = s
     known = [i for i, x in enumerate(v) if x is not None]
     if not known:
-        sys.exit("No speed data in this file.")
+        sys.exit("Error: We couldn't find speed data in this file. The analysis needs "
+                 "speed readings to find the reps. Choose another file.")
     for i in range(known[0]):
         v[i] = v[known[0]]
     for i in range(known[-1] + 1, length):
