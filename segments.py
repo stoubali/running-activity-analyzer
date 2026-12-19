@@ -146,19 +146,31 @@ def describe(c, i0, i1, odo=None):
     }
 
 
+def distance_readings(s):
+    """The segment's three distance readings as numbers, or None when they
+    do not disagree by more than DISTANCE_DISAGREEMENT. Only reads s."""
+    readings = {"gps_m": s["distance_m"], "speed_m": s["dist_speed_m"],
+                "laps_m": s["est_distance_m"]}
+    kept = [v for v in readings.values() if v is not None and v > 0]
+    if len(kept) < 2:
+        return None
+    high = max(kept)
+    low = min(kept)
+    if (high - low) / high <= DISTANCE_DISAGREEMENT:
+        return None
+    return {k: (float(v) if v is not None and v > 0 else None)
+            for k, v in readings.items()}
+
+
 def distance_disagreement(s, label):
     """Note text when a segment's distance readings disagree by more than
     DISTANCE_DISAGREEMENT, else None. Only reads s."""
-    readings = [("GPS", s["distance_m"]), ("speed readings", s["dist_speed_m"]),
-                ("watch laps", s["est_distance_m"])]
-    kept = [(name, v) for name, v in readings if v is not None and v > 0]
-    if len(kept) < 2:
+    readings = distance_readings(s)
+    if readings is None:
         return None
-    high = max(v for _, v in kept)
-    low = min(v for _, v in kept)
-    if (high - low) / high <= DISTANCE_DISAGREEMENT:
-        return None
-    parts = ", ".join(f"{name} {v:.0f} m" for name, v in kept)
+    names = {"gps_m": "GPS", "speed_m": "speed readings", "laps_m": "watch laps"}
+    parts = ", ".join(f"{names[k]} {v:.0f} m" for k, v in readings.items()
+                      if v is not None)
     return (f"{label[:1].upper()}{label[1:]}: its distance readings disagree "
             f"({parts}), so its distance is uncertain.")
 
