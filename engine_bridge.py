@@ -11,7 +11,9 @@ from detect import (HALF, MIN_CONTRAST, build_segments, check_rep_count,
                     detect_reps, no_clear_intervals)
 from engine_version import ENGINE_VERSION
 from fit_input import FitInputError
-from segments import read_watch_summary, watch_odometer
+from segments import (describe, distance_readings, read_watch_summary,
+                      split_at_pauses, watch_odometer)
+from report import build_notes, label_stretches
 from workout_plan import (UnsupportedForPathError, plan_from_fields,
                           to_detect_args, to_segments_args)
 
@@ -51,7 +53,7 @@ def analyze(fit_path, plan):
     except FitInputError:
         return {"status": "unreadable", "engineVersion": ENGINE_VERSION}
     if plan["kind"] == "distance":
-        raise NotImplementedError("paused distance reps are added in step 3.4")
+        return _analyze_distance(fit_path, rows, plan, adapted.args)
     return _analyze_time(fit_path, rows, plan, adapted.args)
 
 
@@ -87,6 +89,32 @@ def build_samples(c):
         pace[s] = _finite_1dp(c["pace"][i])
         hr[s] = _finite_1dp(c["hr_filled"][i])
     return {"t": t, "pace": pace, "hr": hr}
+
+
+def _rep_values_ok(rep):
+    for key in ("timeS", "distM", "paceSKm"):
+        v = rep[key]
+        if v is None or not math.isfinite(v) or (key == "distM" and v <= 0):
+            return False
+    return True
+
+
+def _ok_result(rows, plan, c, contract_reps, notes):
+    samples = build_samples(c)
+    started = started_at_utc(rows)
+    return {
+        "status": "ok",
+        "engineVersion": ENGINE_VERSION,
+        "title": "Workout report",
+        "startedAt": started,
+        "date": display_date(started),
+        "plan": dict(plan),
+        "durationS": len(samples["t"]) - 1,
+        "samples": samples,
+        "reps": contract_reps,
+        "notes": notes,
+        "baseNotes": list(notes),
+    }
 
 
 def _analyze_time(fit_path, rows, plan, args):
@@ -131,10 +159,8 @@ def _analyze_time(fit_path, rows, plan, args):
             "restBeforeS": s["rest_before_s"],
             "edited": False,
         }
-        for key in ("timeS", "distM", "paceSKm"):
-            v = rep[key]
-            if v is None or not math.isfinite(v) or (key == "distM" and v <= 0):
-                return no_intervals
+        if not _rep_values_ok(rep):
+            return no_intervals
         parts = []
         if raw["start_contrast"] is not None and raw["start_contrast"] < MIN_CONTRAST:
             parts.append("the speed change at the start is weak "
@@ -166,18 +192,47 @@ def _analyze_time(fit_path, rows, plan, args):
                  "seconds. End HR (last 20 s) is the better effort marker.")
     base_notes = list(notes)
 
-    samples = build_samples(c)
-    started = started_at_utc(rows)
-    return {
-        "status": "ok",
-        "engineVersion": ENGINE_VERSION,
-        "title": "Workout report",
-        "startedAt": started,
-        "date": display_date(started),
-        "plan": dict(plan),
-        "durationS": len(samples["t"]) - 1,
-        "samples": samples,
-        "reps": contract,
-        "notes": notes,
-        "baseNotes": base_notes,
-    }
+    return _ok_result(rows, plan, c, contract, notes)
+
+
+def _analyze_distance(fit_path, rows, plan, args):
+    reps_planned, target_m, planned_rest = args
+    c = clean(rows)
+    no_intervals = {"status": "noIntervals", "engineVersion": ENGINE_VERSION}
+    watch_total, laps = read_watch_summary(fit_path)
+    odo = watch_odometer(c, laps) if laps else None
+    segs = [describe(c, a, b, odo) for a, b in split_at_pauses(c["t"])]
+    rep_no = label_stretches(segs)
+    if rep_no == 0:
+        return no_intervals
+    rep_segs = [s for s in segs if s["label"].startswith("Rep")]
+
+    contract = []
+    prev_end = None
+    for k, s in enumerate(rep_segs):
+        rep = {
+            "n": k + 1,
+            "startS": s["start_s"],
+            "endS": s["end_s"],
+            "timeS": s["duration_s"],
+            "distM": s["best_m"],
+            "distEst": (s["est_distance_m"] is not None
+                        or distance_readings(s) is not None),
+            "paceSKm": s["pace_s_km"],
+            "avgHr": s["avg_hr"],
+            "endHr": s["end_hr"],
+            "maxHr": s["max_hr"],
+            "restBeforeS": (None if k == 0 else s["start_s"] - prev_end),
+            "edited": False,
+            "uncertain": False,
+            "uncertain0": False,
+            "evidence": "",
+        }
+        if not _rep_values_ok(rep):
+            return no_intervals
+        contract.append(rep)
+        prev_end = s["end_s"]
+
+    notes = build_notes(segs, watch_total, reps_planned, rep_no, target_m,
+                        planned_rest, from_pauses=True)
+    return _ok_result(rows, plan, c, contract, notes)
