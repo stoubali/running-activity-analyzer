@@ -92,9 +92,9 @@ def test_engine_version_present_and_no_message_key(bad_files, tmp_path):
         assert not has_message_key(r)
 
 
-def test_valid_time_plan_raises_not_implemented(tmp_path):
+def test_valid_distance_plan_raises_not_implemented(tmp_path):
     fit = build_fit(tmp_path / "practice.fit", 600, speed=square_wave(), hr=150)
     before = sha256(fit)
     with pytest.raises(NotImplementedError):
-        engine_bridge.analyze(fit, GOOD_PLAN_TIME)
+        engine_bridge.analyze(fit, GOOD_PLAN_DISTANCE)
     assert sha256(fit) == before
